@@ -40,9 +40,16 @@ def read_signed_in_user(request_headers) -> "SignedInUser | None":
     )
     if not user_id:
         return None
-    # google gives a proper name claim, unlike github
+    # github has no name claim, the login sits in urn:github:login instead
+    # (google was the plan, kept as a fallback order in case it comes back)
     display_name = (
-        _claim_value(principal_claims, "name", "given_name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name")
+        _claim_value(
+            principal_claims,
+            "urn:github:login",
+            "name",
+            "given_name",
+            "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name",
+        )
         or request_headers.get("x-ms-client-principal-name", "")
         or "CityPulse user"
     )

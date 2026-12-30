@@ -59,3 +59,16 @@ def test_principal_falls_back_to_header_name():
 
 def test_principal_garbage_is_anonymous():
     assert read_signed_in_user({"x-ms-client-principal": "%%%not-base64"}) is None
+
+
+def test_github_principal_uses_login_claim():
+    # github sends no name claim, only urn:github:login
+    principal = {"auth_typ": "github", "claims": [{"typ": "urn:github:login", "val": "Irfannahid"}]}
+    request_headers = {
+        "x-ms-client-principal": base64.b64encode(json.dumps(principal).encode()).decode(),
+        "x-ms-client-principal-id": "39634400",
+        "x-ms-client-principal-name": "Irfannahid",
+    }
+    signed_in_user = read_signed_in_user(request_headers)
+    assert signed_in_user.display_name == "Irfannahid"
+    assert signed_in_user.identity_provider == "github"
