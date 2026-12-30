@@ -20,6 +20,7 @@ class CityPulseSettings:
     title_languages: tuple = field(default=("fr", "es", "bn"))
     deployment_stage: str = "local"
     build_commit: str = "dev"
+    data_prefix: str = ""
 
     @classmethod
     def from_environment(cls) -> "CityPulseSettings":
@@ -43,4 +44,6 @@ class CityPulseSettings:
             ),
             deployment_stage=os.environ.get("DEPLOYMENT_STAGE", "local"),
             build_commit=os.environ.get("BUILD_COMMIT", "dev"),
+            # staging sets this to "stg-" so it never writes into production containers
+            data_prefix=os.environ.get("DATA_PREFIX", ""),
         )

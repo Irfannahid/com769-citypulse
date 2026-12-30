@@ -33,8 +33,10 @@ class CityPulseServices:
 
     def __init__(self, settings: CityPulseSettings):
         self.settings = settings
-        self.cosmos_gateway = CosmosGateway(settings.cosmos_connection_string, settings.cosmos_database_name)
-        self.blob_valet = BlobValet(settings.storage_connection_string)
+        self.cosmos_gateway = CosmosGateway(
+            settings.cosmos_connection_string, settings.cosmos_database_name, settings.data_prefix
+        )
+        self.blob_valet = BlobValet(settings.storage_connection_string, settings.data_prefix)
         self.title_translator = TitleTranslator(settings.translator_key, settings.translator_region, settings.title_languages)
         self.thumbnail_inspector = ThumbnailInspector(
             settings.vision_endpoint, settings.vision_key, settings.content_safety_endpoint, settings.content_safety_key
@@ -141,8 +143,9 @@ def static_pages(req: func.HttpRequest) -> func.HttpResponse:
     arg_name="changed_documents",
     connection="COSMOS_CONN",
     database_name="appdb",
-    container_name="clips",
-    lease_container_name="leases",
+    # %...% is read from app settings, so staging watches stg-clips with its own leases
+    container_name="%CLIPS_CONTAINER%",
+    lease_container_name="%LEASES_CONTAINER%",
     create_lease_container_if_not_exists=False,
 )
 def project_city_trending(changed_documents: func.DocumentList) -> None:

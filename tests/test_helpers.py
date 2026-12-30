@@ -72,3 +72,16 @@ def test_github_principal_uses_login_claim():
     signed_in_user = read_signed_in_user(request_headers)
     assert signed_in_user.display_name == "Irfannahid"
     assert signed_in_user.identity_provider == "github"
+
+
+def test_staging_prefix_reaches_cosmos_container_names():
+    from citypulse.cosmos_store import CosmosGateway
+    from citypulse.settings import CityPulseSettings
+    import os
+    os.environ["DATA_PREFIX"] = "stg-"
+    try:
+        assert CityPulseSettings.from_environment().data_prefix == "stg-"
+    finally:
+        del os.environ["DATA_PREFIX"]
+    gateway = CosmosGateway("unused", "appdb", "stg-")
+    assert gateway._container_prefix == "stg-"

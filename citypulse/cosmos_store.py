@@ -21,9 +21,10 @@ CLIP_LIST_FIELDS = (
 class CosmosGateway:
     """Thin wrapper around the Cosmos SDK. The last request charge is kept for the RU evidence."""
 
-    def __init__(self, connection_string: str, database_name: str):
+    def __init__(self, connection_string: str, database_name: str, container_prefix: str = ""):
         self._connection_string = connection_string
         self._database_name = database_name
+        self._container_prefix = container_prefix
         self._database_client = None
         self.last_request_charge = 0.0
 
@@ -32,7 +33,7 @@ class CosmosGateway:
         if self._database_client is None:
             cosmos_client = CosmosClient.from_connection_string(self._connection_string)
             self._database_client = cosmos_client.get_database_client(self._database_name)
-        return self._database_client.get_container_client(container_name)
+        return self._database_client.get_container_client(f"{self._container_prefix}{container_name}")
 
     def _remember_charge(self, container_client):
         response_headers = container_client.client_connection.last_response_headers or {}

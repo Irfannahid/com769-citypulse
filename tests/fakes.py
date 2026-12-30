@@ -93,8 +93,8 @@ class FakeBlobValet:
     def thumb_url(self, thumb_blob_name):
         return f"https://fake/thumbs/{thumb_blob_name}?sig=read"
 
-    def blob_exists(self, container_name, blob_name):
-        return blob_name in self.existing_blobs
+    def video_exists(self, video_blob_name):
+        return video_blob_name in self.existing_blobs
 
     def read_thumbnail_bytes(self, thumb_blob_name):
         return b"\xff\xd8fakejpeg"

@@ -13,7 +13,7 @@ COM769 Scalable Advanced Software Solutions, coursework 2, Ulster University. Md
 - **Near me:** `GET /api/near?lat=&lon=` filters with `ST_DISTANCE` on a spatially indexed container (`mode=scan` is kept for comparison).
 - **AI (F0):** Translator for titles (fr, es, bn), Vision tags and Content Safety on the thumbnail.
 - **Sign-in:** Functions built-in authentication (Easy Auth) with GitHub. Google was planned, but the Google account available on the shared PC was not the student's own, so the GitHub fallback from the plan is used.
-- **Data:** Cosmos DB free tier (1,000 RU/s shared by the `appdb` database), Blob storage (`videos`, `thumbs`).
+- **Data:** Cosmos DB free tier (1,000 RU/s shared by the `appdb` database), Blob storage (`videos`, `thumbs`). Staging uses its own `stg-` containers and lease container (app setting `DATA_PREFIX`), so a staging test never touches production data or steals production's change feed leases.
 - **CI/CD:** GitHub Actions, tests on every push, pull request and nightly, then staging, a smoke test, manual approval (GitHub environment), then production. Azure login uses OIDC with a user-assigned managed identity, so no secrets are stored.
 
 ## Run the tests

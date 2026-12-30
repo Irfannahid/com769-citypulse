@@ -36,10 +36,12 @@ def build_blob_names(clip_id: str, original_file_name: str):
 class BlobValet:
     """Hands out SAS URLs. The account key never leaves the function."""
 
-    def __init__(self, storage_connection_string: str):
+    def __init__(self, storage_connection_string: str, container_prefix: str = ""):
         self._service_client = BlobServiceClient.from_connection_string(storage_connection_string)
         self.account_name = self._service_client.account_name
         self._account_key = self._service_client.credential.account_key
+        self.video_container = f"{container_prefix}{VIDEO_CONTAINER}"
+        self.thumb_container = f"{container_prefix}{THUMB_CONTAINER}"
 
     def _sas_url(self, container_name, blob_name, permission, lifetime_minutes):
         expiry_time = datetime.now(timezone.utc) + timedelta(minutes=lifetime_minutes)
@@ -59,8 +61,8 @@ class BlobValet:
     def create_upload_links(self, clip_id: str, original_file_name: str) -> UploadLinkSet:
         video_blob_name, thumb_blob_name = build_blob_names(clip_id, original_file_name)
         write_permission = BlobSasPermissions(create=True, write=True)
-        video_upload_url, expiry_time = self._sas_url(VIDEO_CONTAINER, video_blob_name, write_permission, UPLOAD_LINK_MINUTES)
-        thumb_upload_url, _ = self._sas_url(THUMB_CONTAINER, thumb_blob_name, write_permission, UPLOAD_LINK_MINUTES)
+        video_upload_url, expiry_time = self._sas_url(self.video_container, video_blob_name, write_permission, UPLOAD_LINK_MINUTES)
+        thumb_upload_url, _ = self._sas_url(self.thumb_container, thumb_blob_name, write_permission, UPLOAD_LINK_MINUTES)
         return UploadLinkSet(
             video_blob_name=video_blob_name,
             thumb_blob_name=thumb_blob_name,
@@ -70,14 +72,14 @@ class BlobValet:
         )
 
     def playback_url(self, video_blob_name: str) -> str:
-        return self._sas_url(VIDEO_CONTAINER, video_blob_name, BlobSasPermissions(read=True), PLAYBACK_LINK_MINUTES)[0]
+        return self._sas_url(self.video_container, video_blob_name, BlobSasPermissions(read=True), PLAYBACK_LINK_MINUTES)[0]
 
     def thumb_url(self, thumb_blob_name: str) -> str:
-        return self._sas_url(THUMB_CONTAINER, thumb_blob_name, BlobSasPermissions(read=True), PLAYBACK_LINK_MINUTES)[0]
+        return self._sas_url(self.thumb_container, thumb_blob_name, BlobSasPermissions(read=True), PLAYBACK_LINK_MINUTES)[0]
 
-    def blob_exists(self, container_name: str, blob_name: str) -> bool:
-        return self._service_client.get_blob_client(container_name, blob_name).exists()
+    def video_exists(self, video_blob_name: str) -> bool:
+        return self._service_client.get_blob_client(self.video_container, video_blob_name).exists()
 
     def read_thumbnail_bytes(self, thumb_blob_name: str) -> bytes:
-        blob_client = self._service_client.get_blob_client(THUMB_CONTAINER, thumb_blob_name)
+        blob_client = self._service_client.get_blob_client(self.thumb_container, thumb_blob_name)
         return blob_client.download_blob().readall()

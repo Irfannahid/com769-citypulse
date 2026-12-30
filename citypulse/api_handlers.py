@@ -132,7 +132,7 @@ def handle_create_clip(request_headers, request_body, services) -> ApiResult:
     clean_values, validation_message = validate_new_clip(request_body)
     if validation_message:
         return error_result(400, validation_message)
-    if not services.blob_valet.blob_exists("videos", clean_values["video_blob_name"]):
+    if not services.blob_valet.video_exists(clean_values["video_blob_name"]):
         return error_result(400, "video blob not found, upload it first")
 
     started_at = time.perf_counter()
