@@ -1,0 +1,112 @@
+# CityPulse pipeline: tests on every push, PR and night, then staging, a manual approval, then production.
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # nightly run at 01:30 UTC, tests only
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  RESOURCE_GROUP: rg-citypulse
+  STAGING_APP: func-citypulse-stg-q4mz
+  PRODUCTION_APP: func-citypulse-prod-q4mz
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest --junitxml=test-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results.xml
+
+  deploy-staging:
+    needs: test
+    # the nightly schedule and pull requests only test, they never deploy
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.smoke.outputs.site_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Stamp the build
+        run: |
+          az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "$STAGING_APP" \
+            --settings DEPLOYMENT_STAGE=staging BUILD_COMMIT=${{ github.sha }} -o none
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.STAGING_APP }}
+          package: .
+          sku: flexconsumption
+          remote-build: true
+      - name: Smoke test
+        id: smoke
+        run: |
+          site_host=$(az functionapp show -g "$RESOURCE_GROUP" -n "$STAGING_APP" --query properties.defaultHostName -o tsv)
+          echo "site_url=https://$site_host" >> "$GITHUB_OUTPUT"
+          # flex can take a little while to pick up the new package, so retry
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS "https://$site_host/api/health" | grep -q "${{ github.sha }}"; then
+              curl -fsS "https://$site_host/api/cities" > /dev/null && echo "staging healthy on attempt $attempt" && exit 0
+            fi
+            sleep 15
+          done
+          echo "staging smoke test failed"; exit 1
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    # the production environment has a required reviewer, so this job waits for approval
+    environment:
+      name: production
+      url: ${{ steps.smoke.outputs.site_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Stamp the build
+        run: |
+          az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "$PRODUCTION_APP" \
+            --settings DEPLOYMENT_STAGE=production BUILD_COMMIT=${{ github.sha }} -o none
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.PRODUCTION_APP }}
+          package: .
+          sku: flexconsumption
+          remote-build: true
+      - name: Smoke test
+        id: smoke
+        run: |
+          site_host=$(az functionapp show -g "$RESOURCE_GROUP" -n "$PRODUCTION_APP" --query properties.defaultHostName -o tsv)
+          echo "site_url=https://$site_host" >> "$GITHUB_OUTPUT"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            curl -fsS "https://$site_host/api/health" | grep -q "${{ github.sha }}" && echo "production healthy on attempt $attempt" && exit 0
+            sleep 15
+          done
+          echo "production smoke test failed"; exit 1
