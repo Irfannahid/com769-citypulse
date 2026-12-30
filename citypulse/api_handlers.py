@@ -181,7 +181,7 @@ def handle_feed(services) -> ApiResult:
 
 
 def handle_near(query_parameters, services) -> ApiResult:
-    """Near me feed. mode=scan reads every clip and sorts in Python, for the comparison only."""
+    """Near me feed. mode=filter and mode=scan are the older paths, kept only for the comparison."""
     try:
         here_latitude, here_longitude = parse_coordinate_pair(query_parameters.get("lat"), query_parameters.get("lon"))
         radius_metres = int(query_parameters.get("radius", DEFAULT_NEAR_RADIUS_METRES))
@@ -199,6 +199,11 @@ def handle_near(query_parameters, services) -> ApiResult:
         nearby_clip_results.sort(key=lambda clip_summary: clip_summary["distanceMetres"])
         nearby_clip_results = nearby_clip_results[:FEED_PAGE_SIZE]
         query_mode = "scan"
+    elif query_parameters.get("mode") == "filter":
+        nearby_clip_results = services.cosmos_gateway.list_clips_near_filtered(
+            make_geojson_point(here_latitude, here_longitude), radius_metres, FEED_PAGE_SIZE
+        )
+        query_mode = "filter"
     else:
         nearby_clip_results = services.cosmos_gateway.list_clips_near(
             make_geojson_point(here_latitude, here_longitude), radius_metres, FEED_PAGE_SIZE

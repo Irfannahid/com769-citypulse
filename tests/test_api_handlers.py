@@ -103,7 +103,7 @@ def test_comment_needs_text():
     assert api_handlers.handle_add_comment(principal_headers(), {"text": "  "}, "belfast", "abc123", services).status_code == 400
 
 
-def test_near_sorts_by_distance_in_both_modes():
+def test_near_sorts_by_distance_in_every_mode():
     services = make_services()
     upload_one_clip(services, city="belfast")
     services.blob_valet.existing_blobs.add("def456.mp4")
@@ -111,7 +111,7 @@ def test_near_sorts_by_distance_in_both_modes():
         principal_headers(), {"title": "Canals", "city": "amsterdam", "videoBlob": "def456.mp4", "thumbBlob": "def456.jpg"}, services
     )
     # standing in Dublin, Belfast is closer than Amsterdam
-    for query_mode in ("spatial", "scan"):
+    for query_mode in ("spatial", "filter", "scan"):
         result = api_handlers.handle_near({"lat": "53.3498", "lon": "-6.2603", "mode": query_mode}, services)
         assert [clip["city"] for clip in result.body["clips"]] == ["belfast", "amsterdam"]
         assert result.headers["x-citypulse-mode"] == query_mode

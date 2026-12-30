@@ -56,6 +56,9 @@ class FakeCosmosGateway:
                 nearby_clips.append(clip_document)
         return sorted(nearby_clips, key=lambda doc: doc["distanceMetres"])[:list_limit]
 
+    def list_clips_near_filtered(self, here_point, radius_metres, list_limit=20):
+        return self.list_clips_near(here_point, radius_metres, list_limit)
+
     def list_city_clips_for_trending(self, city_slug):
         return [dict(doc) for (city, _), doc in self.clips.items() if city == city_slug]
 

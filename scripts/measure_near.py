@@ -30,6 +30,7 @@ def main():
 
     paths = {
         "near spatial": f"/api/near?{NEAR_QUERY}",
+        "near filter": f"/api/near?{NEAR_QUERY}&mode=filter",
         "near scan": f"/api/near?{NEAR_QUERY}&mode=scan",
         "trending readModel": "/api/trending?city=belfast",
         "trending live": "/api/trending?city=belfast&mode=live",

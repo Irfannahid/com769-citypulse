@@ -90,7 +90,22 @@ class CosmosGateway:
         return self._run_query(CLIPS_CONTAINER, query_text, [{"name": "@limit", "value": list_limit}])
 
     def list_clips_near(self, here_point: dict, radius_metres: int, list_limit: int = 20) -> list:
-        """Spatial index path. Cosmos cannot ORDER BY ST_DISTANCE, so the sort happens in Python."""
+        """Spatial index path, Cosmos does the distance sort and the TOP."""
+        # ORDER BY ST_DISTANCE only became possible in Nov 2025, see evidence log E08
+        query_text = (
+            f"SELECT TOP @limit {CLIP_LIST_FIELDS}, ST_DISTANCE(c.location, @here) AS distanceMetres FROM c "
+            "WHERE c.docType = 'clip' AND c.visible = true AND ST_DISTANCE(c.location, @here) < @radius "
+            "ORDER BY ST_DISTANCE(c.location, @here)"
+        )
+        return self._run_query(
+            CLIPS_CONTAINER,
+            query_text,
+            [{"name": "@here", "value": here_point}, {"name": "@radius", "value": radius_metres},
+             {"name": "@limit", "value": list_limit}],
+        )
+
+    def list_clips_near_filtered(self, here_point: dict, radius_metres: int, list_limit: int = 20) -> list:
+        """Older version kept for the comparison: index filter only, sort in Python."""
         query_text = (
             f"SELECT {CLIP_LIST_FIELDS}, ST_DISTANCE(c.location, @here) AS distanceMetres FROM c "
             "WHERE c.docType = 'clip' AND c.visible = true AND ST_DISTANCE(c.location, @here) < @radius"
