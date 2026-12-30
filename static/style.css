@@ -1,0 +1,70 @@
+/* film black base, sepia and faded teal accents, same palette as the slides */
+:root {
+  --film-black: #1a1a1a;
+  --sepia: #a67c52;
+  --faded-teal: #5e8c8a;
+  --silver: #d9d9d6;
+  --amber: #c9822b;
+  --pico-background-color: #121212;
+  --pico-primary: var(--faded-teal);
+  --pico-primary-background: var(--faded-teal);
+  --pico-primary-hover-background: #4b7472;
+  --pico-font-family: "Franklin Gothic Book", "Libre Franklin", Arial, sans-serif;
+}
+
+body { margin: 0; display: grid; grid-template-rows: auto auto 1fr auto auto; min-height: 100vh; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.6rem 1.2rem; background: var(--film-black); border-bottom: 1px solid #2c2c2c;
+}
+.brand { font-size: 1.4rem; letter-spacing: 0.06em; color: var(--silver); display: flex; align-items: center; gap: 0.5rem; }
+.brand-dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+.topbar-actions { display: flex; align-items: center; gap: 0.6rem; }
+.topbar-actions select, .topbar-actions button, .topbar-actions [role="button"] { margin: 0; padding: 0.35rem 0.8rem; width: auto; }
+.who { display: flex; align-items: center; gap: 0.6rem; color: var(--silver); }
+.muted-link { color: #9a9a96; font-size: 0.85rem; }
+
+.trending-ribbon {
+  display: flex; align-items: center; gap: 0.5rem; overflow-x: auto; white-space: nowrap;
+  padding: 0.45rem 1.2rem; background: #1f1b17; border-bottom: 1px solid #3a2f25;
+}
+.ribbon-label { color: var(--sepia); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.4rem; }
+.ribbon-chip {
+  margin: 0; padding: 0.2rem 0.7rem; width: auto; border-radius: 2px; background: transparent;
+  border: 1px solid var(--sepia); color: var(--silver); font-size: 0.85rem;
+}
+.ribbon-chip small { color: var(--faded-teal); margin-left: 0.4rem; }
+.ribbon-empty { color: #8a8a86; font-size: 0.85rem; }
+
+.map-stage { position: relative; min-height: 46vh; }
+#map { position: absolute; inset: 0; }
+.map-hint {
+  position: absolute; left: 1rem; bottom: 0.6rem; z-index: 500; margin: 0; padding: 0.2rem 0.6rem;
+  background: rgba(26, 26, 26, 0.85); color: var(--silver); font-size: 0.8rem; border-left: 3px solid var(--amber);
+}
+
+/* horizontal film strip with sprocket holes drawn by the border */
+.film-strip {
+  display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.8rem 1.2rem;
+  background: var(--film-black); border-top: 6px dotted #333; border-bottom: 6px dotted #333;
+}
+.frame { flex: 0 0 200px; margin: 0; padding: 0; background: #222; border-radius: 0; cursor: pointer; }
+.frame img { width: 200px; height: 112px; object-fit: cover; display: block; filter: sepia(0.15); }
+.frame-caption { padding: 0.35rem 0.5rem; display: grid; }
+.frame-caption strong { font-size: 0.85rem; color: var(--silver); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-caption small { color: var(--faded-teal); font-size: 0.75rem; }
+
+.player video { width: 100%; max-height: 60vh; background: #000; }
+.player-meta { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.player-meta select, .player-meta button { width: auto; margin: 0; padding: 0.3rem 0.7rem; }
+.tags mark { background: transparent; color: var(--faded-teal); padding: 0 0.2rem; }
+.credit { color: #9a9a96; display: block; margin-top: 0.3rem; }
+.comments { max-height: 22vh; overflow-y: auto; padding-left: 0; list-style: none; }
+.comments li { border-bottom: 1px solid #2c2c2c; padding: 0.3rem 0; }
+.comments strong { color: var(--sepia); margin-right: 0.3rem; }
+.comment-form { display: flex; gap: 0.5rem; }
+.comment-form input { margin: 0; }
+.comment-form button { width: auto; margin: 0; }
+
+.footnote { padding: 0.4rem 1.2rem; font-size: 0.75rem; color: #7a7a76; background: var(--film-black); }

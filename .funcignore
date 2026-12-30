@@ -1,0 +1,16 @@
+.git*
+.github
+.devcontainer
+.vscode
+.venv
+.pytest_cache
+__pycache__
+tests
+load
+scripts
+docs
+*.md
+requirements-dev.txt
+pytest.ini
+local.settings.json
+clips-index.json

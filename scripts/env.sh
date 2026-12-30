@@ -4,8 +4,9 @@
 az account set --subscription "Azure for Students"
 
 export RG=rg-citypulse
-# switzerlandnorth refused Cosmos on 30 Dec (high demand), so the hot path lives in austriaeast
-export LOC=austriaeast
+# switzerlandnorth and austriaeast both refused a new Cosmos account on 30 Dec (high demand),
+# polandcentral worked, so functions, Cosmos and Blob all sit there
+export LOC=polandcentral
 # the three F0 AI accounts were already made here and are only called on upload
 export AI_LOC=switzerlandnorth
 export APP=citypulse

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CityPulse</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+<body x-data="cityPulse()" x-init="start()">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>CityPulse</div>
+    <nav class="topbar-actions">
+      <select x-model="selectedCity" @change="loadTrending()" aria-label="City for trending">
+        <template x-for="city in cities" :key="city.slug">
+          <option :value="city.slug" x-text="city.name"></option>
+        </template>
+      </select>
+      <button class="secondary outline" @click="useMyLocation()">Near me</button>
+      <template x-if="user.signedIn">
+        <span class="who">
+          <span x-text="user.name"></span>
+          <button class="outline" @click="uploadOpen = true">Upload</button>
+          <a href="/.auth/logout?post_logout_redirect_uri=/" class="muted-link">Sign out</a>
+        </span>
+      </template>
+      <template x-if="!user.signedIn">
+        <a role="button" href="/.auth/login/google?post_login_redirect_uri=/">Sign in with Google</a>
+      </template>
+    </nav>
+  </header>
+
+  <section class="trending-ribbon" aria-label="Trending in the selected city">
+    <span class="ribbon-label">Trending now in <strong x-text="trendingCityName"></strong></span>
+    <template x-for="clip in trending" :key="clip.id">
+      <button class="ribbon-chip" @click="openClip(clip.id)">
+        <span x-text="clip.title"></span>
+        <small x-text="clip.likeCount + ' likes'"></small>
+      </button>
+    </template>
+    <span class="ribbon-empty" x-show="trending.length === 0">nothing yet, be the first to upload here</span>
+  </section>
+
+  <main class="map-stage">
+    <div id="map"></div>
+    <p class="map-hint" x-text="statusLine"></p>
+  </main>
+
+  <section class="film-strip" aria-label="Clips sorted by distance">
+    <template x-for="clip in strip" :key="clip.id">
+      <article class="frame" @click="openClip(clip.id)">
+        <img :src="clip.thumbUrl" :alt="clip.title" loading="lazy">
+        <div class="frame-caption">
+          <strong x-text="displayTitle(clip)"></strong>
+          <small>
+            <span x-text="clip.cityName"></span>
+            <template x-if="clip.distanceKm !== undefined"><span x-text="' · ' + clip.distanceKm + ' km'"></span></template>
+          </small>
+        </div>
+      </article>
+    </template>
+  </section>
+
+  <dialog :open="playerClip !== null">
+    <article class="player" x-show="playerClip">
+      <header>
+        <button aria-label="Close" rel="prev" @click="closeClip()"></button>
+        <strong x-text="playerClip && displayTitle(playerClip)"></strong>
+      </header>
+      <video x-ref="player" controls playsinline :src="playerClip && playerClip.videoUrl"></video>
+      <div class="player-meta">
+        <select x-model="titleLanguage" aria-label="Title language">
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+          <option value="bn">বাংলা</option>
+        </select>
+        <button class="outline" @click="likeClip()" :disabled="!user.signedIn">
+          Like <span x-text="playerClip && playerClip.likeCount"></span>
+        </button>
+        <span class="tags">
+          <template x-for="tag in (playerClip && playerClip.tags) || []"><mark x-text="'#' + tag"></mark></template>
+        </span>
+      </div>
+      <small class="credit" x-show="playerClip && playerClip.credit" x-text="playerClip && ('Clip: ' + playerClip.credit)"></small>
+      <h6>Comments</h6>
+      <ul class="comments">
+        <template x-for="comment in comments" :key="comment.id">
+          <li><strong x-text="comment.authorName"></strong> <span x-text="comment.text"></span></li>
+        </template>
+      </ul>
+      <form @submit.prevent="postComment()" x-show="user.signedIn" class="comment-form">
+        <input type="text" x-model="newComment" maxlength="280" placeholder="Add a comment" required>
+        <button type="submit">Post</button>
+      </form>
+    </article>
+  </dialog>
+
+  <dialog :open="uploadOpen">
+    <article>
+      <header>
+        <button aria-label="Close" rel="prev" @click="uploadOpen = false"></button>
+        <strong>Upload a city clip</strong>
+      </header>
+      <form @submit.prevent="uploadClip()">
+        <input type="file" accept="video/mp4,video/webm,video/quicktime" x-ref="videoFile" required>
+        <input type="text" x-model="uploadForm.title" maxlength="90" placeholder="Title" required>
+        <select x-model="uploadForm.city" required>
+          <template x-for="city in cities" :key="city.slug">
+            <option :value="city.slug" x-text="city.name + ', ' + city.country"></option>
+          </template>
+        </select>
+        <input type="text" x-model="uploadForm.credit" maxlength="120" placeholder="Credit, for example Name on Pexels">
+        <label><input type="checkbox" x-model="uploadForm.useMyPosition"> Pin at my current position instead of the city centre</label>
+        <progress x-show="uploadBusy" :value="uploadProgress" max="100"></progress>
+        <button type="submit" :aria-busy="uploadBusy" :disabled="uploadBusy">Upload</button>
+        <small x-text="uploadMessage"></small>
+      </form>
+    </article>
+  </dialog>
+
+  <footer class="footnote">
+    COM769 coursework 2, Md Irfan. Map data from OpenStreetMap. Build <span x-text="buildCommit"></span>.
+  </footer>
+</body>
+</html>
